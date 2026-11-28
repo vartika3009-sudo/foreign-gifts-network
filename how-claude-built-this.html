@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Claude built this network visualization</title>
+<style>
+  body{margin:0;background:#fafaf8;color:#1d1d1f;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif}
+  article{max-width:780px;margin:0 auto;padding:32px 20px 60px}
+  h1{font-size:1.9rem;margin:0 0 6px}
+  .dek{color:#6b6b70;margin:0 0 26px}
+  .turn{border-radius:12px;padding:14px 16px;margin:12px 0}
+  .you{background:#1d1d1f;color:#fff}
+  .claude{background:#fff;border:1px solid #e4e4e2}
+  .who{font-size:12px;letter-spacing:.07em;text-transform:uppercase;opacity:.7;margin-bottom:4px}
+  .you p{margin:0;white-space:pre-wrap}
+  .claude .body{max-height:4.8em;overflow:hidden;position:relative}
+  .claude.open .body{max-height:none}
+  .claude:not(.open) .body::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2em;background:linear-gradient(transparent,#fff)}
+  .claude p,.claude li{margin:.3em 0}
+  .more{background:none;border:none;color:#0f766e;padding:0;margin-top:6px;cursor:pointer;font:inherit;font-size:14px}
+  h2{font-size:1.25rem;margin:36px 0 8px}
+  table{border-collapse:collapse;width:100%;font-size:14.5px}
+  td,th{border-bottom:1px solid #e4e4e2;padding:7px 6px;text-align:left;vertical-align:top}
+  a{color:#0f766e}
+</style>
+</head>
+<body>
+<article>
+  <a href="index.html">← Back to the visualization</a>
+  <h1>How Claude built this network visualization</h1>
+  <p class="dek">Built by Vartika Shukla with Claude (Anthropic) for DPI 851M, November 2026. Every prompt I typed for this project is shown in full below. Claude's replies are shortened; click “See more” to expand them.</p>
+
+  <div id="log"></div>
+
+  <h2>AI statement</h2>
+  <table>
+    <tr><th>Software tools</th><td>Claude (Anthropic), working as a coding agent with a Python sandbox, a headless Chrome browser for testing, and a browser on my computer to read the reference pages and publish to GitHub. The page itself uses <a href="https://d3js.org" target="_blank" rel="noopener">D3.js v7</a> (force-directed layout, zoom). Data was prepared in Python with pandas. Hosted on GitHub Pages.</td></tr>
+    <tr><th>Key prompts</th><td>See the full log above. The prompts that most shaped usability asked Claude to: follow the reference visualization's interaction patterns (filters, timeline play, clickable dots with an info panel, lists of all nodes); make every dot and line clickable with a visible “Click for more info” hint; and keep the layout uncluttered so labels do not overlap.</td></tr>
+    <tr><th>Verifying accuracy</th><td>Claude rebuilt the network from the original Education Department file and checked figures against it, e.g. Qatar → Cornell $2,293,257,152 and Germany → Penn $1,832,463,584 match the raw data to the dollar; Harvard's all-time total ($4.007B) matches the cleaned class dataset. The “About this data” note states what is and is not included (top 20 countries × top 25 universities = 49% of all reported money; how years are assigned).</td></tr>
+    <tr><th>Verifying usability</th><td>Claude tested the page in a headless browser at desktop (1280 px) and phone (390 px) widths, checked for script errors, and reviewed screenshots of the default view, a selected country, a filtered list and the timeline animation. Fixes from that review: moved from a tangled layout to an inner ring of countries and outer ring of universities, made labels move above a dot when they would overlap, enlarged invisible tap targets for dots and lines, and kept the hint text from covering labels. I then used the live page myself (see later prompts).</td></tr>
+  </table>
+</article>
+
+<script>
+const LOG = [
+ {you:`[Assignment 3 instructions] Use Claude Code to create this interactive visualization: https://ddf-constellation.vercel.app. You don't have to make it match this visualization exactly—that's not the goal of this assignment. You need to demonstrate that you used the prompts to guide the AI to make the interactive design as intuitive and easy to use as possible. Use the prompts in this page as a reference: https://ddf-constellation.vercel.app/how-claude-built-this.html. What to submit: link to github page; AI statement (What software tools did you use? What are some key prompts? How did you verify accuracy and usability?). Publish your visualization as a GitHub Page.`,
+  claude:`<p>I read both reference pages in the browser on your computer (they block automated fetching). The example is a force-directed network of foundations that co-fund grant programs, with program filters, a year slider with Play, clickable nodes that open an info panel, “80 funders / 13 programs” list buttons, Reset and zoom buttons, size and line-width legends, an “About this data” note and a “How Claude built this” page.</p><p>Before building I asked two questions: which data to use, and whether you have a GitHub account to publish with.</p>`},
+ {you:`Topic: Foreign gifts network (countries → U.S. universities from the Section 117 data I used in Assignment 1). GitHub: I have an account and will sign in.`,
+  claude:`<p>I built the network from the original Education Department Section 117 file (117,150 records through Feb 28, 2025): the 20 countries and 25 universities with the largest all-time totals, with each line's money split by year and transaction type so the filters work. That covers $30.3B, 49% of all reported money.</p>
+  <p>Design choices, borrowed from the reference and aimed at ease of use:</p><ul>
+  <li>Countries are circles colored by region; universities are dark squares, so the two kinds of dot are told apart by shape as well as color.</li>
+  <li>Region chips toggle regions on and off; a Type menu (gifts, contracts, restricted); a two-handle year slider with Play that grows the network year by year and shows the year in large gray type.</li>
+  <li>Hovering a dot highlights its partners and shows a tooltip ending in “Click for more info ›”. Clicking opens a panel with the total, a gift/contract breakdown bar and a ranked, clickable list of partners. Lines are clickable too.</li>
+  <li>“20 countries” and “25 universities” buttons list every node, ranked; a Back button and Esc return you; Reset clears everything.</li>
+  <li>A Find box jumps to any country or university.</li></ul>
+  <p>Testing in headless Chrome at desktop and phone sizes found a tangled “hairball” layout and overlapping labels. I changed to an inner ring of countries and an outer ring of universities, added label collision handling, larger invisible tap targets, and fixed the size legend. I then checked several figures against the raw file; they match to the dollar.</p>`}
+];
+const log=document.getElementById('log');
+LOG.forEach((t,i)=>{
+  log.insertAdjacentHTML('beforeend',`<div class="turn you"><div class="who">You · Prompt ${i+1}</div><p></p></div>`);
+  log.lastElementChild.querySelector('p').textContent=t.you;
+  log.insertAdjacentHTML('beforeend',`<div class="turn claude"><div class="who">Claude</div><div class="body">${t.claude}</div><button class="more">See more</button></div>`);
+});
+log.querySelectorAll('.claude').forEach(c=>c.querySelector('.more').onclick=()=>{c.classList.toggle('open');c.querySelector('.more').textContent=c.classList.contains('open')?'See less':'See more';});
+</script>
+</body>
+</html>

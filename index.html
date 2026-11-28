@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foreign Money in U.S. Universities</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<style>
+  :root{
+    --bg:#fafaf8; --ink:#1d1d1f; --muted:#6b6b70; --faint:#a8a8ad; --line:#e4e4e2; --panel:#ffffff;
+    --accent:#0f766e;
+    --europe:#3b6fd8; --mideast:#d9822b; --asia:#c2417a; --americas:#2f9e6b; --school:#3a3a3e;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif}
+  header{max-width:1200px;margin:0 auto;padding:22px 20px 6px;text-align:center}
+  h1{font-size:2.1rem;margin:0 0 4px;letter-spacing:-.01em}
+  .dek{margin:0 auto;color:var(--muted);max-width:760px}
+  .wrap{max-width:1200px;margin:0 auto;padding:10px 20px 40px}
+  .controls{background:#f0f0ee;border-radius:12px;padding:12px 14px;display:grid;gap:10px}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+  .chip{border:1px solid transparent;background:#fff;border-radius:999px;padding:5px 12px 5px 9px;font:inherit;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;color:var(--ink)}
+  .chip .sw{width:11px;height:11px;border-radius:50%}
+  .chip.off{opacity:.38;text-decoration:line-through}
+  .chip:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  label.lbl{font-size:13px;color:var(--muted);margin-right:2px}
+  select,input[type=search]{font:inherit;font-size:14px;padding:6px 9px;border:1px solid #d6d6d3;border-radius:8px;background:#fff;color:var(--ink)}
+  input[type=search]{min-width:220px}
+  .btn{font:inherit;font-size:14px;border:1px solid #d6d6d3;background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;color:var(--ink)}
+  .btn:hover{background:#f6f6f4}
+  .btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .years{flex:1;min-width:260px;display:flex;align-items:center;gap:10px}
+  .yr{font-variant-numeric:tabular-nums;font-size:14px;min-width:42px;text-align:center}
+  .dual{position:relative;flex:1;height:28px}
+  .dual input{position:absolute;left:0;top:0;width:100%;height:28px;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none}
+  .dual input::-webkit-slider-thumb{pointer-events:auto;-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--accent);cursor:pointer;margin-top:-7px}
+  .dual input::-moz-range-thumb{pointer-events:auto;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--accent);cursor:pointer}
+  .dual input::-webkit-slider-runnable-track{height:4px;background:transparent}
+  .dual .track{position:absolute;left:0;right:0;top:12px;height:4px;border-radius:2px;background:#d8d8d5}
+  .dual .fill{position:absolute;top:12px;height:4px;border-radius:2px;background:var(--accent)}
+  .main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;margin-top:14px}
+  .stage{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-height:560px}
+  svg#net{display:block;width:100%;height:600px;cursor:grab}
+  svg#net:active{cursor:grabbing}
+  .overlay-tr{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+  .overlay-tr .row{gap:6px}
+  .zoom{display:flex;flex-direction:column;gap:4px}
+  .zoom .btn{width:34px;padding:4px 0;font-size:18px;line-height:1}
+  .bigyear{position:absolute;top:8px;left:14px;font:300 50px Helvetica,Arial,sans-serif;color:#cfcfcc;pointer-events:none;display:none}
+  .hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--muted);background:rgba(255,255,255,.85);padding:3px 8px;border-radius:6px;pointer-events:none}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;max-height:600px;overflow:auto}
+  .panel h2{font-size:1.15rem;margin:0 0 2px}
+  .panel .sub{color:var(--muted);font-size:13px;margin-bottom:10px}
+  .panel .big{font-size:1.6rem;font-weight:600;letter-spacing:-.01em}
+  .panel .back{background:none;border:none;color:var(--accent);padding:0;margin-bottom:10px;cursor:pointer;font:inherit;font-size:14px}
+  .panel ul{list-style:none;padding:0;margin:6px 0 0}
+  .panel li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #f0f0ee;font-size:14px}
+  .panel li button{background:none;border:none;padding:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer;display:flex;align-items:center;gap:7px}
+  .panel li button:hover span.nm{text-decoration:underline}
+  .panel li .amt{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+  .dot{width:10px;height:10px;border-radius:50%;flex:none}
+  .sq{width:10px;height:10px;border-radius:2px;background:var(--school);flex:none}
+  .typebar{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:8px 0 4px;background:#eee}
+  .typekey{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted)}
+  .typekey i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+  .sec{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 0 2px}
+  .note{font-size:12.5px;color:var(--muted);margin-top:12px}
+  .tip{position:fixed;pointer-events:none;background:#1d1d1f;color:#fff;font-size:13px;padding:7px 10px;border-radius:8px;max-width:280px;opacity:0;transition:opacity .12s;z-index:10}
+  .tip b{font-weight:600}
+  .tip .more{color:#9fe3d9;font-size:12px}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 26px;align-items:center;margin-top:14px;font-size:13px;color:var(--muted)}
+  .legend .item{display:flex;align-items:center;gap:7px}
+  details{margin-top:16px;font-size:14px}
+  details summary{cursor:pointer;font-weight:600}
+  details p{color:#3d3d41;max-width:900px}
+  a{color:var(--accent)}
+  .howlink{display:inline-block;margin-top:10px;font-size:14px}
+  .empty{color:var(--muted);font-size:14px;padding:30px 0;text-align:center}
+  @media (max-width:860px){
+    .main{grid-template-columns:1fr}
+    svg#net{height:470px}
+    .stage{min-height:470px}
+    .panel{max-height:none}
+    h1{font-size:1.6rem}
+    input[type=search]{min-width:0;flex:1 1 100%}
+    .hint{font-size:12px;right:12px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Foreign Money in U.S. Universities</h1>
+  <p class="dek">Which countries send gifts and contracts to which American universities? Each line connects a country to a university it funded; thicker lines mean more money.</p>
+</header>
+
+<div class="wrap">
+  <div class="controls" role="region" aria-label="Filters">
+    <div class="row" id="regions" aria-label="Filter countries by region"></div>
+    <div class="row">
+      <label class="lbl" for="type">Type</label>
+      <select id="type"><option value="all">All gifts &amp; contracts</option></select>
+      <label class="lbl" for="search" style="margin-left:6px">Find</label>
+      <input id="search" type="search" placeholder="Country or university…" list="names" autocomplete="off">
+      <datalist id="names"></datalist>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="play" aria-label="Play timeline">▶ Play</button>
+      <div class="years">
+        <span class="yr" id="y0">2004</span>
+        <div class="dual" aria-label="Year range">
+          <div class="track"></div><div class="fill" id="fill"></div>
+          <input type="range" id="ymin" aria-label="Start year">
+          <input type="range" id="ymax" aria-label="End year">
+        </div>
+        <span class="yr" id="y1">2025</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="stage">
+      <svg id="net" role="img" aria-label="Network of countries and U.S. universities"></svg>
+      <div class="bigyear" id="bigyear"></div>
+      <div class="overlay-tr">
+        <div class="row">
+          <button class="btn" id="listC">20 countries</button>
+          <button class="btn" id="listS">25 universities</button>
+        </div>
+        <div class="row" style="gap:6px;align-items:flex-start">
+          <button class="btn" id="reset">Reset</button>
+          <div class="zoom"><button class="btn" id="zin" aria-label="Zoom in">+</button><button class="btn" id="zout" aria-label="Zoom out">−</button></div>
+        </div>
+      </div>
+      <div class="hint" id="hint">Click a dot or line for details · Scroll to zoom · Drag to pan</div>
+    </div>
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+
+  <div class="legend" id="legend"></div>
+
+  <details>
+    <summary>About this data</summary>
+    <p>Source: U.S. Department of Education, <a href="https://fsapartners.ed.gov/knowledge-center/topics/section-117-foreign-gift-and-contract-reporting/section-117-foreign-gift-and-contract-data" target="_blank" rel="noopener">Section 117 Foreign Gift and Contract Data</a>, all public records through February 28, 2025. Section 117 of the Higher Education Act requires U.S. colleges to report foreign gifts and contracts of $250,000 or more in a year.</p>
+    <p>The network shows the <b>20 countries</b> and <b>25 universities</b> with the largest all-time reported totals. Together their connections account for <span id="sharePct"></span> of the <span id="totalAll"></span> reported by all <span id="nS"></span> institutions from <span id="nC"></span> countries. Country names are as reported; the data lists "England" and "United Kingdom" separately.</p>
+    <p>Year is the receipt date, or the contract start date when no receipt date was reported. Reports from 2004 or earlier are grouped into 2004. A small number of reports with a missing or impossible year (for example 2999) are included only when the full year range is selected. Amounts are nominal U.S. dollars, not adjusted for inflation. Dot size shows the total within the current filters.</p>
+  </details>
+  <a class="howlink" href="how-claude-built-this.html">How Claude built this network visualization →</a>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+const REGION_COLORS = {"Europe":"var(--europe)","Middle East":"var(--mideast)","Asia-Pacific":"var(--asia)","Americas":"var(--americas)"};
+const REGION_HEX = {"Europe":"#3b6fd8","Middle East":"#d9822b","Asia-Pacific":"#c2417a","Americas":"#2f9e6b"};
+const TYPE_COLORS = ["#7aa6c2","#2c5d7c","#c9a24a","#8a6a1f","#999"];
+const fmt = v => { const a=Math.abs(v); if(a>=1e9) return "$"+(v/1e9).toFixed(a>=1e10?1:2).replace(/\.?0+$/,"")+"B"; if(a>=1e6) return "$"+(v/1e6).toFixed(a>=1e8?0:1).replace(/\.0$/,"")+"M"; if(a>=1e3) return "$"+Math.round(v/1e3)+"K"; return "$"+Math.round(v); };
+
+d3.json("data.json").then(DATA => {
+  const C = DATA.countries, S = DATA.schools, T = DATA.types, R = DATA.records;
+  const YMIN = 2004, YMAX = 2025;
+  document.getElementById("sharePct").textContent = Math.round(DATA.meta.shown/DATA.meta.totalAll*100)+"%";
+  document.getElementById("totalAll").textContent = fmt(DATA.meta.totalAll);
+  document.getElementById("nS").textContent = DATA.meta.nSchoolsAll;
+  document.getElementById("nC").textContent = DATA.meta.nCountriesAll;
+
+  // ---------- state ----------
+  const state = { regions:new Set(Object.keys(REGION_HEX)), type:"all", y0:YMIN, y1:YMAX, selected:null, view:"home", history:[] };
+
+  // ---------- nodes / links ----------
+  const nodes = [...C.map((c,i)=>({...c, kind:"country", idx:i})), ...S.map((s,i)=>({...s, kind:"school", idx:i}))];
+  const byId = Object.fromEntries(nodes.map(n=>[n.id,n]));
+  const linkMap = new Map();
+  R.forEach(([ci,si])=>{ const k=ci+"-"+si; if(!linkMap.has(k)) linkMap.set(k,{id:k, source:"c"+ci, target:"s"+si, ci, si}); });
+  const links = [...linkMap.values()];
+
+  // full-data totals for layout
+  const fullLink = new Map(); R.forEach(([ci,si,,,a])=>{const k=ci+"-"+si; fullLink.set(k,(fullLink.get(k)||0)+a);});
+
+  // ---------- filtering ----------
+  function compute(){
+    const full = state.y0===YMIN && state.y1===YMAX;
+    const lt = new Map(), lty = new Map(), nt = new Map(), ntt = new Map();
+    for (const [ci,si,y,t,a] of R){
+      if (!state.regions.has(C[ci].region)) continue;
+      if (state.type!=="all" && +state.type!==t) continue;
+      if (y===null ? !full : (y<state.y0 || y>state.y1)) continue;
+      const k=ci+"-"+si;
+      lt.set(k,(lt.get(k)||0)+a);
+      if(!lty.has(k)) lty.set(k,[0,0,0,0,0]); lty.get(k)[t]+=a;
+      for (const id of ["c"+ci,"s"+si]){ nt.set(id,(nt.get(id)||0)+a); if(!ntt.has(id)) ntt.set(id,[0,0,0,0,0]); ntt.get(id)[t]+=a; }
+    }
+    return {lt, lty, nt, ntt};
+  }
+  let cur = compute();
+
+  // ---------- svg ----------
+  const svg = d3.select("#net");
+  const W = () => svg.node().clientWidth, H = () => svg.node().clientHeight;
+  const g = svg.append("g");
+  const gL = g.append("g").attr("class","links");
+  const gN = g.append("g").attr("class","nodes");
+  const gT = g.append("g").attr("class","labels");
+
+  const maxNode = d3.max(nodes, n=>n.kind==="country"? n.totalAll : n.totalAll);
+  const rScale = d3.scaleSqrt().domain([0, 7e9]).range([0, 30]);
+  const radius = v => v>0 ? Math.max(4, rScale(v)) : 0;
+  const wScale = d3.scaleSqrt().domain([0, 2e9]).range([0, 14]);
+  const width = v => v>0 ? Math.max(0.6, wScale(v)) : 0;
+
+  // layout on full data (stable positions)
+  // Countries sit in an inner ring, universities in an outer ring; links pull partners toward each other
+  const sim = d3.forceSimulation(nodes)
+    .force("link", d3.forceLink(links).id(d=>d.id).distance(200).strength(l=>0.02 + Math.min(0.25, (fullLink.get(l.id)||0)/4e9)))
+    .force("charge", d3.forceManyBody().strength(-180))
+    .force("collide", d3.forceCollide(d=>radius(d.totalAll*0.75)+(d.kind==="school"?26:20)).iterations(3))
+    .force("radial", d3.forceRadial(d=>d.kind==="country"?170:360, 0, 0).strength(0.9))
+    .stop();
+  for (let i=0;i<600;i++) sim.tick();
+  // stretch horizontally so the network fills a wide screen
+  const stretch = Math.max(1, Math.min(1.45, (svg.node().clientWidth||800)/ (svg.node().clientHeight||600)));
+  nodes.forEach(n=>{ n.x*=stretch; });
+
+  const nodeColor = d => d.kind==="country" ? REGION_HEX[d.region] : "#3a3a3e";
+
+  const linkSel = gL.selectAll("line").data(links, d=>d.id).join("line")
+    .attr("x1",d=>d.source.x).attr("y1",d=>d.source.y).attr("x2",d=>d.target.x).attr("y2",d=>d.target.y)
+    .attr("stroke","#9a9a9f").attr("stroke-linecap","round").attr("stroke-opacity",0.35);
+  // invisible fat hit lines for easier hovering
+  const hitSel = gL.selectAll("line.hit").data(links, d=>d.id).join("line").attr("class","hit")
+    .attr("x1",d=>d.source.x).attr("y1",d=>d.source.y).attr("x2",d=>d.target.x).attr("y2",d=>d.target.y)
+    .attr("stroke","transparent").attr("stroke-width",10).style("cursor","pointer");
+
+  const nodeSel = gN.selectAll("g.n").data(nodes, d=>d.id).join("g").attr("class","n")
+    .attr("transform",d=>`translate(${d.x},${d.y})`).style("cursor","pointer")
+    .attr("tabindex",0).attr("role","button").attr("aria-label",d=>d.name);
+  nodeSel.append("circle").attr("class","hitc").attr("fill","transparent");
+  nodeSel.filter(d=>d.kind==="country").append("circle").attr("class","shape");
+  nodeSel.filter(d=>d.kind==="school").append("rect").attr("class","shape");
+  nodeSel.select(".shape").attr("fill",nodeColor).attr("stroke","#fff").attr("stroke-width",1.5);
+  nodeSel.append("circle").attr("class","ring").attr("fill","none").attr("stroke","var(--accent)").attr("stroke-width",2.5).attr("opacity",0);
+
+  const shortName = n => n.kind==="country" ? n.name : n.name
+      .replace("Massachusetts Institute of Technology","MIT")
+      .replace("Columbia University in the City of New York","Columbia")
+      .replace("University of California, ","UC ")
+      .replace("University of Texas MD Anderson Cancer Center","MD Anderson")
+      .replace("University of Chicago (The)","U. of Chicago")
+      .replace("University of Southern California","USC")
+      .replace("University of Pennsylvania","Penn")
+      .replace("Pennsylvania State University (The)","Penn State")
+      .replace("University of Michigan - Ann Arbor","U. of Michigan")
+      .replace(/ University$/,"").replace(/^University of /,"U. of ");
+  const labelSel = gT.selectAll("text").data(nodes, d=>d.id).join("text")
+    .attr("x",d=>d.x).attr("y",d=>d.y).attr("text-anchor","middle")
+    .attr("font-size",d=>d.kind==="country"?12:11).attr("font-weight",d=>d.kind==="country"?600:400)
+    .attr("fill",d=>d.kind==="country"?"#1d1d1f":"#444").attr("paint-order","stroke").attr("stroke","#fff").attr("stroke-width",3)
+    .style("pointer-events","none").text(shortName);
+
+  // ---------- zoom ----------
+  const zoom = d3.zoom().scaleExtent([0.4,6]).on("zoom", e=>{ g.attr("transform", e.transform); labelSel.attr("font-size", d=>(d.kind==="country"?12:11)/Math.sqrt(e.transform.k)); });
+  svg.call(zoom).on("dblclick.zoom", null);
+  function fit(dur=0){
+    const xs=nodes.map(n=>n.x), ys=nodes.map(n=>n.y);
+    const x0=d3.min(xs)-60,x1=d3.max(xs)+60,y0=d3.min(ys)-60,y1=d3.max(ys)+80;
+    const k=Math.min(W()/(x1-x0), H()/(y1-y0))*0.95;
+    const t=d3.zoomIdentity.translate(W()/2,H()/2+10).scale(k).translate(-(x0+x1)/2,-(y0+y1)/2);
+    (dur?svg.transition().duration(dur):svg).call(zoom.transform,t);
+  }
+  fit();
+  window.addEventListener("resize", ()=>fit());
+  d3.select("#zin").on("click",()=>svg.transition().duration(250).call(zoom.scaleBy,1.4));
+  d3.select("#zout").on("click",()=>svg.transition().duration(250).call(zoom.scaleBy,1/1.4));
+
+  // ---------- render ----------
+  function neighbors(id){
+    const s=new Set([id]);
+    for (const l of links){ if(!(cur.lt.get(l.id)>0)) continue; if(l.source.id===id) s.add(l.target.id); if(l.target.id===id) s.add(l.source.id); }
+    return s;
+  }
+  function render(){
+    cur = compute();
+    const sel = state.selected;
+    const nb = sel && sel.type==="node" ? neighbors(sel.id) : null;
+    const isLinkSel = sel && sel.type==="link";
+    linkSel.transition().duration(350)
+      .attr("stroke-width", d=>width(cur.lt.get(d.id)||0))
+      .attr("stroke", d=> (nb && (d.source.id===sel.id||d.target.id===sel.id)) || (isLinkSel && d.id===sel.id) ? "#555" : "#9a9a9f")
+      .attr("stroke-opacity", d=>{
+        if(!(cur.lt.get(d.id)>0)) return 0;
+        if(nb) return (d.source.id===sel.id||d.target.id===sel.id) ? 0.75 : 0.06;
+        if(isLinkSel) return d.id===sel.id ? 0.9 : 0.06;
+        return 0.35; });
+    hitSel.style("display", d=> cur.lt.get(d.id)>0 ? null : "none");
+    nodeSel.each(function(d){
+      const v=cur.nt.get(d.id)||0, r=radius(v), gsel=d3.select(this);
+      gsel.style("display", v>0?null:"none");
+      gsel.select("circle.hitc").attr("r", Math.max(r+4, 14));
+      if(d.kind==="country") gsel.select(".shape").transition().duration(350).attr("r",r);
+      else gsel.select(".shape").transition().duration(350).attr("x",-r*0.89).attr("y",-r*0.89).attr("width",r*1.78).attr("height",r*1.78).attr("rx",2);
+      const dim = (nb && !nb.has(d.id)) || (isLinkSel && d.id!==sel.source && d.id!==sel.target);
+      gsel.transition().duration(350).attr("opacity", dim?0.15:1);
+      gsel.select(".ring").attr("r", r+5).attr("opacity", sel && (sel.id===d.id) ? 1 : 0);
+      d._r=r; d._v=v;
+    });
+    placeLabels();
+    labelSel.attr("y", d=> d._above ? d.y - (d._r||0) - 6 : d.y + (d._r||0) + 13)
+      .style("display", d=> (cur.nt.get(d.id)||0)>0 ? null:"none")
+      .attr("opacity", d=> (nb && !nb.has(d.id)) || (isLinkSel && d.id!==sel.source && d.id!==sel.target) ? 0.15 : 1);
+    renderPanel();
+  }
+
+  function placeLabels(){
+    const boxes=[];
+    const vis=nodes.filter(n=>(cur.nt.get(n.id)||0)>0).sort((a,b)=>(b._v||0)-(a._v||0));
+    for(const n of vis){
+      const w=shortName(n).length*(n.kind==="country"?6.6:5.8), h=13, r=n._r||0;
+      const below={x0:n.x-w/2,x1:n.x+w/2,y0:n.y+r+2,y1:n.y+r+2+h}, above={x0:n.x-w/2,x1:n.x+w/2,y0:n.y-r-17,y1:n.y-r-4};
+      const hit=b=>boxes.some(o=>b.x0<o.x1&&b.x1>o.x0&&b.y0<o.y1&&b.y1>o.y0);
+      n._above = hit(below) && !hit(above);
+      boxes.push(n._above?above:below);
+    }
+  }
+
+  // ---------- tooltip ----------
+  const tip = d3.select("#tip");
+  function showTip(e, html){ tip.html(html).style("opacity",1); moveTip(e); }
+  function moveTip(e){ const x=e.clientX+14, y=e.clientY+14; const w=tip.node().offsetWidth; tip.style("left",(x+w>innerWidth? e.clientX-w-14:x)+"px").style("top",y+"px"); }
+  const hideTip = ()=>tip.style("opacity",0);
+
+  nodeSel.on("mouseenter",(e,d)=>{
+      const v=cur.nt.get(d.id)||0, n=neighbors(d.id).size-1;
+      showTip(e, `<b>${d.name}</b><br>${fmt(v)} · ${n} ${d.kind==="country"?"universit"+(n===1?"y":"ies"):(n===1?"country":"countries")}<br><span class="more">Click for more info ›</span>`);
+      if(!state.selected){ const nb=neighbors(d.id); linkSel.attr("stroke-opacity",l=>!(cur.lt.get(l.id)>0)?0:(l.source.id===d.id||l.target.id===d.id)?0.7:0.08); nodeSel.attr("opacity",x=>nb.has(x.id)?1:0.2); labelSel.attr("opacity",x=>nb.has(x.id)?1:0.2);} })
+    .on("mousemove",moveTip)
+    .on("mouseleave",()=>{ hideTip(); if(!state.selected){ render(); } })
+    .on("click",(e,d)=>{ e.stopPropagation(); hideTip(); select({type:"node",id:d.id}); })
+    .on("keydown",(e,d)=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); select({type:"node",id:d.id}); } });
+
+  hitSel.on("mouseenter",(e,d)=>{
+      const v=cur.lt.get(d.id)||0;
+      showTip(e, `<b>${d.source.name} → ${shortName(d.target)}</b><br>${fmt(v)}<br><span class="more">Click for breakdown ›</span>`);
+      linkSel.filter(l=>l.id===d.id).attr("stroke","#333").attr("stroke-opacity",0.9); })
+    .on("mousemove",moveTip)
+    .on("mouseleave",()=>{ hideTip(); render(); })
+    .on("click",(e,d)=>{ e.stopPropagation(); hideTip(); select({type:"link",id:d.id,source:d.source.id,target:d.target.id}); });
+
+  svg.on("click",()=>{ if(state.selected){ state.selected=null; state.view="home"; state.history=[]; render(); } });
+
+  function select(s){
+    if(state.view!=="home" || state.selected) state.history.push({sel:state.selected, view:state.view});
+    state.selected=s; state.view=s.type; render();
+    document.getElementById("hint").style.display="none";
+  }
+
+  // ---------- side panel ----------
+  const panel = d3.select("#panel");
+  function typeBar(arr){
+    const tot=d3.sum(arr); if(!tot) return "";
+    const segs=arr.map((v,i)=>v>0?`<span title="${T[i]}: ${fmt(v)}" style="width:${v/tot*100}%;background:${TYPE_COLORS[i]}"></span>`:"").join("");
+    const key=arr.map((v,i)=>v>0?`<span><i style="background:${TYPE_COLORS[i]}"></i>${T[i]} ${fmt(v)}</span>`:"").join("");
+    return `<div class="typebar">${segs}</div><div class="typekey">${key}</div>`;
+  }
+  const filterNote = ()=> {
+    const parts=[];
+    if(state.y0!==YMIN||state.y1!==YMAX) parts.push(`${state.y0===YMIN?"≤"+YMIN:state.y0}–${state.y1}`);
+    if(state.type!=="all") parts.push(T[+state.type]);
+    if(state.regions.size<4) parts.push([...state.regions].join(", "));
+    return parts.length? `Filtered: ${parts.join(" · ")}` : "All years, all types";
+  };
+  const backBtn = ()=> state.history.length ? `<button class="back" id="back">‹ Back</button>` : `<button class="back" id="home">‹ Overview</button>`;
+  const marker = n => n.kind==="country" ? `<span class="dot" style="background:${REGION_HEX[n.region]}"></span>` : `<span class="sq"></span>`;
+
+  function renderPanel(){
+    let html="";
+    const sel=state.selected;
+    if(state.view==="listC" || state.view==="listS"){
+      const list = (state.view==="listC"?nodes.filter(n=>n.kind==="country"):nodes.filter(n=>n.kind==="school"))
+        .map(n=>({n,v:cur.nt.get(n.id)||0})).sort((a,b)=>b.v-a.v);
+      html = `${backBtn()}<h2>${state.view==="listC"?"20 countries":"25 universities"}</h2><div class="sub">${filterNote()} · ranked by amount</div><ul>`+
+        list.map(({n,v})=>`<li><button data-id="${n.id}">${marker(n)}<span class="nm">${n.name}</span></button><span class="amt">${v?fmt(v):"—"}</span></li>`).join("")+`</ul>`;
+    } else if(sel && sel.type==="node"){
+      const n=byId[sel.id], v=cur.nt.get(n.id)||0;
+      const partners = links.filter(l=>(l.source.id===n.id||l.target.id===n.id) && cur.lt.get(l.id)>0)
+        .map(l=>({p: l.source.id===n.id? l.target : l.source, v:cur.lt.get(l.id)})).sort((a,b)=>b.v-a.v);
+      const kindTxt = n.kind==="country" ? `${n.region}` : `University · ${n.state}`;
+      html = `${backBtn()}<h2>${n.name}</h2><div class="sub">${kindTxt} · ${filterNote()}</div>
+        <div class="big">${fmt(v)}</div>
+        <div class="sub" style="margin:2px 0 0">${n.kind==="country"?"to the 25 universities shown":"from the 20 countries shown"}</div>
+        ${typeBar(cur.ntt.get(n.id)||[0,0,0,0,0])}
+        <div class="sec">${n.kind==="country"?"Universities funded":"Funding countries"} (<b>${partners.length}</b>)</div>
+        <ul>${partners.map(({p,v})=>`<li><button data-id="${p.id}">${marker(p)}<span class="nm">${p.name}</span></button><span class="amt">${fmt(v)}</span></li>`).join("")||'<li>None in this filter</li>'}</ul>
+        <div class="note">All-time total ${n.kind==="country"?`to all ${n.nSchoolsAll} reporting institutions`:`from all ${n.nCountriesAll} countries`}: <b>${fmt(n.totalAll)}</b></div>`;
+    } else if(sel && sel.type==="link"){
+      const l=linkMap.get(sel.id), a=byId[l.source.id||l.source], b=byId[l.target.id||l.target], v=cur.lt.get(sel.id)||0;
+      html = `${backBtn()}<h2>${a.name} → ${b.name}</h2><div class="sub">${filterNote()}</div>
+        <div class="big">${fmt(v)}</div>${typeBar(cur.lty.get(sel.id)||[0,0,0,0,0])}
+        <div class="sec">Open</div><ul>
+        <li><button data-id="${a.id}">${marker(a)}<span class="nm">${a.name}</span></button><span class="amt">${fmt(cur.nt.get(a.id)||0)}</span></li>
+        <li><button data-id="${b.id}">${marker(b)}<span class="nm">${b.name}</span></button><span class="amt">${fmt(cur.nt.get(b.id)||0)}</span></li></ul>`;
+    } else {
+      const tot=d3.sum([...cur.lt.values()]);
+      const topLinks=[...cur.lt.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5);
+      html = `<h2>Overview</h2><div class="sub">${filterNote()}</div>
+        <div class="big">${fmt(tot)}</div><div class="sub" style="margin:2px 0 8px">reported between the 20 countries and 25 universities shown</div>
+        <div class="sec">Largest connections</div><ul>`+
+        topLinks.map(([k,v])=>{const l=linkMap.get(k);return `<li><button data-link="${k}"><span class="dot" style="background:${REGION_HEX[l.source.region]}"></span><span class="nm">${l.source.name} → ${shortName(l.target)}</span></button><span class="amt">${fmt(v)}</span></li>`}).join("")+
+        `</ul><p class="note">Tip: click any dot, line or name to see who funded whom. Use the buttons at the top right of the graph to browse all countries or universities.</p>`;
+    }
+    panel.html(html);
+    panel.selectAll("button[data-id]").on("click",function(){ select({type:"node",id:this.dataset.id}); });
+    panel.selectAll("button[data-link]").on("click",function(){ const l=linkMap.get(this.dataset.link); select({type:"link",id:l.id,source:l.source.id,target:l.target.id}); });
+    panel.select("#back").on("click",()=>{ const h=state.history.pop(); state.selected=h.sel; state.view=h.view; render(); });
+    panel.select("#home").on("click",goHome);
+  }
+  function goHome(){ state.selected=null; state.view="home"; state.history=[]; render(); }
+
+  d3.select("#listC").on("click",()=>{ state.history=[]; state.selected=null; state.view="listC"; render(); });
+  d3.select("#listS").on("click",()=>{ state.history=[]; state.selected=null; state.view="listS"; render(); });
+
+  // ---------- controls ----------
+  const regionsDiv = d3.select("#regions");
+  Object.keys(REGION_HEX).forEach(r=>{
+    regionsDiv.append("button").attr("class","chip").attr("aria-pressed","true")
+      .html(`<span class="sw" style="background:${REGION_HEX[r]}"></span>${r}`)
+      .on("click",function(){
+        if(state.regions.has(r) && state.regions.size===1) return;
+        state.regions.has(r)?state.regions.delete(r):state.regions.add(r);
+        d3.select(this).classed("off",!state.regions.has(r)).attr("aria-pressed",state.regions.has(r));
+        render(); });
+  });
+  regionsDiv.append("span").attr("class","lbl").text("Click a region to hide or show it");
+
+  const typeSel=d3.select("#type");
+  T.slice(0,4).forEach((t,i)=>typeSel.append("option").attr("value",i).text(t+"s"));
+  typeSel.on("change",function(){ state.type=this.value; render(); });
+
+  d3.select("#names").selectAll("option").data(nodes).join("option").attr("value",d=>d.name);
+  d3.select("#search").on("change",function(){
+    const q=this.value.trim().toLowerCase(); if(!q) return;
+    const n=nodes.find(n=>n.name.toLowerCase()===q) || nodes.find(n=>n.name.toLowerCase().includes(q) || shortName(n).toLowerCase().includes(q));
+    if(n){ select({type:"node",id:n.id}); const t=d3.zoomTransform(svg.node()); svg.transition().duration(500).call(zoom.translateTo,n.x,n.y); }
+    this.value="";
+  });
+
+  const ymin=document.getElementById("ymin"), ymax=document.getElementById("ymax");
+  [ymin,ymax].forEach(el=>{ el.min=YMIN; el.max=YMAX; el.step=1; });
+  ymin.value=YMIN; ymax.value=YMAX;
+  function syncYears(){
+    let a=+ymin.value,b=+ymax.value; if(a>b){ if(this===ymin) a=b; else b=a; ymin.value=a; ymax.value=b; }
+    state.y0=a; state.y1=b;
+    document.getElementById("y0").textContent = a===YMIN ? "≤"+YMIN : a;
+    document.getElementById("y1").textContent = b;
+    const f=document.getElementById("fill"); f.style.left=((a-YMIN)/(YMAX-YMIN)*100)+"%"; f.style.width=((b-a)/(YMAX-YMIN)*100)+"%";
+  }
+  ymin.addEventListener("input",function(){syncYears.call(this);render();});
+  ymax.addEventListener("input",function(){syncYears.call(this);render();});
+  syncYears();
+
+  let timer=null;
+  const big=document.getElementById("bigyear");
+  function stop(){ clearInterval(timer); timer=null; d3.select("#play").text("▶ Play").attr("aria-label","Play timeline"); big.style.display="none"; }
+  d3.select("#play").on("click",()=>{
+    if(timer){ stop(); return; }
+    ymin.value=YMIN; ymax.value=YMIN; syncYears.call(ymax); render();
+    d3.select("#play").text("❚❚ Pause").attr("aria-label","Pause timeline");
+    big.style.display="block"; big.textContent=YMIN===+ymax.value?"≤"+YMIN:ymax.value;
+    timer=setInterval(()=>{
+      const v=+ymax.value+1;
+      if(v>YMAX){ stop(); return; }
+      ymax.value=v; syncYears.call(ymax); big.textContent=v; render();
+    }, 900);
+  });
+
+  d3.select("#reset").on("click",()=>{
+    stop();
+    state.regions=new Set(Object.keys(REGION_HEX)); regionsDiv.selectAll(".chip").classed("off",false).attr("aria-pressed","true");
+    state.type="all"; typeSel.property("value","all");
+    ymin.value=YMIN; ymax.value=YMAX; syncYears.call(ymax);
+    goHome(); fit(400);
+  });
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape") goHome(); });
+
+  // ---------- legend ----------
+  const lg=d3.select("#legend");
+  lg.html(`
+    <span class="item"><svg width="16" height="16"><circle cx="8" cy="8" r="6" fill="#888"/></svg>Country (color = region)</span>
+    <span class="item"><svg width="16" height="16"><rect x="2" y="2" width="12" height="12" rx="2" fill="#3a3a3e"/></svg>University</span>
+    <span class="item">Dot size = total amount: <svg width="84" height="56">${(()=>{let x=2;return [1e8,1e9,5e9].map(v=>{const r=radius(v);const c=`<circle cx="${x+r}" cy="${54-r}" r="${r}" fill="none" stroke="#999"/>`;x+=2*r+4;return c;}).join("")})()}</svg> $100M · $1B · $5B</span>
+    <span class="item">Line width: <svg width="80" height="16">${[1e7,1e8,1e9].map((v,i)=>`<line x1="${4+i*26}" x2="${22+i*26}" y1="8" y2="8" stroke="#9a9a9f" stroke-width="${width(v)}" stroke-linecap="round"/>`).join("")}</svg> $10M · $100M · $1B</span>`);
+
+  render();
+});
+</script>
+</body>
+</html>
